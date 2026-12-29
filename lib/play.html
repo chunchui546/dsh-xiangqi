@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中国象棋</title>
+<style>
+	:root {
+		--bg: #15151b;
+		--panel: #1e1e2a;
+		--line: #34344a;
+		--text: #e2e2ee;
+		--muted: rgba(226, 226, 238, 0.55);
+		--red: #c23b2e;
+		--black-piece: #26262e;
+		--accent: #7aa2f7;
+		--gold: #e0af68;
+
+		/* 可换肤的颜色（由 ui.js 按皮肤设置覆盖） */
+		--board-top: #c9a06a;
+		--board-bottom: #b58851;
+		--board-edge: #7a5230;
+		--board-line: #5b3d1e;
+		--piece-face: #efe3c6;
+		--piece-hi: #fdf6e6;
+		--piece-shade: #e0cfae;
+		--ring-red: #c23b2e;
+		--ink-red: #b52d24;
+		--ring-black: #26262e;
+		--ink-black: #1e1e26;
+		--piece-font: "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", serif;
+		--river-color: rgba(74, 44, 16, 0.8);
+		--last-color: rgba(224, 175, 104, 0.30);
+	}
+	* { box-sizing: border-box; }
+	html { background: #10101a; }
+	html, body { height: 100%; margin: 0; }
+	body {
+		background: linear-gradient(180deg, #181822 0%, #10101a 100%);
+		color: var(--text);
+		font: 13px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+		-webkit-font-smoothing: antialiased;
+		user-select: none;
+	}
+	#app { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 12px; gap: 8px; }
+	header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: 0.5px; }
+	.brand .seal {
+		width: 22px; height: 22px; border-radius: 6px;
+		background: linear-gradient(160deg, #c0453a, #8f2a23);
+		display: grid; place-items: center; font-size: 12px; color: #fff;
+		box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+	}
+	.pill {
+		font-size: 11px; padding: 3px 9px; border-radius: 999px;
+		border: 1px solid var(--line); color: var(--muted); background: rgba(255,255,255,0.03);
+	}
+	.pill.red { color: #ff8f83; border-color: rgba(217, 75, 62, 0.45); background: rgba(217, 75, 62, 0.12); }
+	.pill.black { color: #cfd6e2; border-color: rgba(207, 214, 226, 0.3); background: rgba(207, 214, 226, 0.08); }
+
+	#boardWrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+	#board {
+		position: relative;
+		flex: 0 0 auto;
+		border-radius: 10px;
+		background: linear-gradient(180deg, var(--board-top) 0%, var(--board-bottom) 100%);
+		box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 0 0 2px var(--board-edge);
+	}
+	#board .grid { position: absolute; inset: 0; width: 100%; height: 100%; }
+	#board .grid g { stroke: var(--board-line); }
+	#resultBanner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 26px; border-radius: 14px; background: rgba(16,16,24,.88); border: 1px solid var(--line); font-size: 22px; font-weight: 600; letter-spacing: 4px; color: var(--text); box-shadow: 0 14px 40px rgba(0,0,0,.55); z-index: 20; pointer-events: none; }
+	#resultBanner[hidden] { display: none; }
+	button:disabled { opacity: .45; cursor: default; }
+
+	.piece {
+		position: absolute; transform: translate(-50%, -50%);
+		border-radius: 50%;
+		display: grid; place-items: center;
+		font-family: var(--piece-font);
+		font-weight: 700;
+		background: radial-gradient(circle at 38% 30%, var(--piece-hi), var(--piece-face) 60%, var(--piece-shade));
+		border: 2.4px solid var(--ring);
+		box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+		cursor: pointer;
+		transition: transform 0.08s ease;
+		z-index: 2;
+	}
+	.piece::after {
+		content: ""; position: absolute; inset: 3px; border-radius: 50%;
+		border: 1px solid var(--ring); opacity: 0.8; pointer-events: none;
+	}
+	.piece:hover { transform: translate(-50%, -50%) scale(1.05); }
+	.piece.red { --ring: var(--ring-red); color: var(--ink-red); }
+	.piece.black { --ring: var(--ring-black); color: var(--ink-black); }
+	/* 皮肤风格开关 */
+	.ring-single .piece::after { display: none; }
+	.flat .piece { background: var(--piece-face); }
+
+	.dot { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(159, 206, 106, 0.80); box-shadow: 0 0 6px rgba(159,206,106,.45); z-index: 3; pointer-events: none; }
+	.sel { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid var(--accent); box-shadow: 0 0 12px rgba(122,162,247,.5); z-index: 4; pointer-events: none; }
+	.last { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: var(--last-color); z-index: 1; pointer-events: none; }
+	.lastRing { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid rgba(255, 214, 102, .92); box-shadow: 0 0 10px rgba(255, 214, 102, .35); z-index: 5; pointer-events: none; }
+	.chk { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid rgba(255, 72, 60, .95); box-shadow: 0 0 16px rgba(255, 72, 60, .55); z-index: 6; pointer-events: none; animation: chkPulse .8s ease-in-out infinite; }
+	@keyframes chkPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+	.hint { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 3px dashed rgba(255, 184, 77, .95); box-shadow: 0 0 10px rgba(255, 184, 77, .45); z-index: 4; pointer-events: none; animation: hintPulse 1.1s ease-in-out infinite; }
+	@keyframes hintPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+	#board.in-check { box-shadow: 0 0 0 2px rgba(255, 92, 82, .7), 0 10px 30px rgba(0,0,0,.45), inset 0 0 0 2px var(--board-edge); }
+
+	.taken { display: flex; gap: 16px; align-items: center; min-height: 20px; font-size: 12px; color: var(--muted); }
+	.taken .tk { display: flex; align-items: center; gap: 5px; min-height: 20px; }
+	.taken em { font-style: normal; opacity: .8; }
+	.taken i { font-style: normal; font-family: var(--piece-font); font-size: 14px; line-height: 1; letter-spacing: 1px; }
+	.taken i.rd { color: #ef6a5b; }
+	.taken i.bk { color: #cfd6e2; }
+	.taken b { font-weight: 400; display: flex; align-items: center; gap: 2px; }
+
+	#notaDlg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+	#notaDlg[hidden] { display: none; }
+	#notaDlg .box { width: min(420px, 86vw); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+	#notaDlg .hd { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+	#notaDlg .hd .x { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); padding: 0 4px; }
+	#notaDlg textarea { width: 100%; height: 220px; resize: vertical; background: rgba(0,0,0,.25); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 13px/1.7 Consolas, "Cascadia Mono", monospace; }
+	#notaDlg .tip { margin: 0; font-size: 11px; color: var(--muted); }
+
+	.river { position: absolute; left: 5%; right: 5%; top: 40%; height: 20%; display: flex; align-items: center; justify-content: space-around; pointer-events: none; color: var(--river-color); font: 14px/1 var(--piece-font); letter-spacing: 8px; }
+
+	.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+	select, button {
+		appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+		border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer;
+	}
+	button:hover, select:hover { border-color: rgba(200, 161, 90, 0.45); }
+	select {
+		padding-right: 24px;
+		background-repeat: no-repeat;
+		background-position: right 8px center;
+		background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23a08a63' stroke-width='1.6'/></svg>");
+	}
+	button:active { transform: translateY(1px); }
+	button.primary { background: linear-gradient(180deg, #7a2f28, #5c221d); border-color: rgba(200,161,90,.35); }
+	.spacer { flex: 1; }
+	#think { color: var(--gold); font-size: 11px; min-width: 60px; text-align: right; }
+
+	.statusbar { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; min-height: 18px; }
+	#moves {
+		margin: 0; padding: 6px 8px; list-style: none;
+		height: 76px; overflow: auto; border: 1px solid var(--line); border-radius: 8px;
+		background: rgba(255,255,255,0.02); font-size: 12px;
+	}
+	#moves li { display: flex; gap: 8px; padding: 1px 0; }
+	#moves li b { color: var(--muted); width: 22px; text-align: right; font-weight: 500; }
+	#moves li .r { color: #ff9a8f; min-width: 68px; }
+	#moves li .b { color: #cbd3df; }
+	#moves li.empty { color: var(--muted); justify-content: center; }
+	#moves::-webkit-scrollbar { width: 6px; }
+	#moves::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 3px; }
+
+	/* 皮肤面板 */
+	#skinScrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; }
+	#skinPanel {
+		position: fixed; z-index: 21; left: 50%; top: 50%; transform: translate(-50%, -50%);
+		width: min(430px, 92vw); max-height: 86vh; overflow: auto;
+		background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+		padding: 14px; box-shadow: 0 24px 64px rgba(0,0,0,.65);
+	}
+	.sk-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px; }
+	.sk-head button { padding: 2px 9px; font-size: 14px; line-height: 1.2; }
+	.sk-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+	.sk-chip { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--text); }
+	.sk-chip i { width: 16px; height: 16px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+	.sk-chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(122,162,247,.35); }
+	.sk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; }
+	.sk-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+	.sk-grid input[type="color"] { width: 40px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; cursor: pointer; }
+	.sk-grid select { padding: 4px 22px 4px 8px; font-size: 12px; }
+	.sk-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+
+	/* 棋谱学习 */
+	.hdr-right { display: flex; align-items: center; gap: 8px; }
+	button.mini { padding: 4px 10px; font-size: 11px; border-radius: 999px; background: rgba(255,255,255,.04); color: var(--muted); }
+	button.mini:hover { color: var(--text); border-color: rgba(200,161,90,.45); }
+	#study { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: linear-gradient(180deg, #15151f 0%, #0e0e16 100%); display: flex; flex-direction: column; padding: 12px 14px 14px; gap: 10px; }
+	#study[hidden] { display: none; }
+	.st-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.st-head .ttl { font-weight: 600; font-size: 14px; letter-spacing: .5px; display: flex; align-items: center; gap: 8px; }
+	.st-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 12px; }
+	.st-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+	.st-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+	.st-crumb { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 11.5px; color: var(--muted); min-height: 18px; }
+	.st-crumb b { color: var(--gold); font-weight: 500; cursor: pointer; border-radius: 4px; padding: 0 2px; }
+	.st-crumb b:hover { background: rgba(224,175,104,.12); }
+	.st-crumb .sep { opacity: .45; font-size: 10px; }
+	#stList li.folder { flex-direction: row; align-items: center; gap: 8px; padding: 9px 8px; }
+	#stList li.folder .ficon { font-size: 14px; filter: saturate(.9); }
+	#stList li.folder .fmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+	#stList li.folder .fname { font-size: 12.5px; font-weight: 600; }
+	#stList li.folder .fmeta { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	#stList li.folder .fcnt { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+	#stList li .pathline { font-size: 10.5px; color: rgba(255,255,255,.38); }
+	.chip { padding: 4px 10px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--muted); }
+	.chip.on { color: var(--text); border-color: rgba(200,161,90,.55); background: rgba(200,161,90,.12); }
+	#stSearch { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font-size: 12px; outline: none; }
+	#stSearch:focus { border-color: rgba(200,161,90,.5); }
+	#stList { list-style: none; margin: 0; padding: 4px; overflow: auto; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.02); }
+	#stList li { padding: 7px 8px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+	#stList li:hover { background: rgba(255,255,255,.05); }
+	#stList li.on { background: rgba(200,161,90,.14); box-shadow: inset 0 0 0 1px rgba(200,161,90,.35); }
+	#stList li b { font-weight: 600; font-size: 12.5px; }
+	#stList li .sub { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.st-main { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+	.st-boardwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+	#stBoard { position: relative; flex: 0 0 auto; border-radius: 10px; background: linear-gradient(180deg, var(--board-top) 0%, var(--board-bottom) 100%); box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 0 2px var(--board-edge); }
+	#stBoard .grid { position: absolute; inset: 0; width: 100%; height: 100%; }
+	#stBoard .grid g { stroke: var(--board-line); }
+	.st-meta { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; min-height: 18px; }
+	.st-meta b { color: var(--text); font-weight: 600; }
+	.st-nav { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+	.st-nav button { padding: 5px 9px; font-size: 12px; }
+	.st-nav button.on { color: var(--gold); border-color: rgba(224,175,104,.5); background: rgba(224,175,104,.10); }
+	#stPly { margin-left: auto; }
+	#stMoves { margin: 0; padding: 6px 8px; list-style: none; height: 92px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.02); font-size: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 2px 12px; align-content: start; }
+	#stMoves li { display: flex; gap: 6px; align-items: center; border-radius: 6px; padding: 1px 4px; cursor: pointer; }
+	#stMoves li:hover { background: rgba(255,255,255,.05); }
+	#stMoves li b { color: var(--muted); width: 20px; text-align: right; font-weight: 500; }
+	#stMoves .mv { padding: 0 3px; border-radius: 4px; }
+	#stMoves .mv.r { color: #ff9a8f; }
+	#stMoves .mv.b { color: #cbd3df; }
+	#stMoves .mv.on { background: rgba(224,175,104,.22); box-shadow: inset 0 0 0 1px rgba(224,175,104,.5); }
+	#stMoves li.empty { display: block; color: var(--muted); text-align: center; cursor: default; }
+	#stMoves .mv[data-tag="妙"] { box-shadow: inset 0 0 0 1px rgba(224,175,104,.55); background: rgba(224,175,104,.10); }
+	#stMoves .mv[data-tag="好"] { background: rgba(120,190,130,.13); }
+	#stMoves .mv[data-tag="误"] { background: rgba(230,170,90,.14); }
+	#stMoves .mv[data-tag="漏"] { background: rgba(220,110,105,.18); }
+	#stMoves .mv[data-tag]::after { font-size: 9px; margin-left: 3px; vertical-align: 1px; opacity: .9; }
+	#stMoves .mv[data-tag="妙"]::after { content: "妙"; color: var(--gold); }
+	#stMoves .mv[data-tag="好"]::after { content: "好"; color: #8fd39a; }
+	#stMoves .mv[data-tag="误"]::after { content: "误"; color: #e6aa5a; }
+	#stMoves .mv[data-tag="漏"]::after { content: "漏"; color: #e08a82; }
+	.st-comment { flex: 0 0 auto; min-height: 84px; max-height: 150px; overflow: auto; font-size: 12.5px; line-height: 1.6; color: #e9e5db; background: rgba(200,161,90,.07); border: 1px solid rgba(200,161,90,.20); border-left: 3px solid rgba(200,161,90,.55); border-radius: 8px; padding: 6px 10px; }	.st-comment b { color: var(--gold); font-weight: 600; }
+	.st-comment .ev { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+	.st-comment .tag { display: inline-block; font-size: 10.5px; padding: 0 5px; border-radius: 4px; margin-left: 6px; border: 1px solid currentColor; }
+	.st-comment .tag.miao { color: var(--gold); }
+	.st-comment .tag.hao { color: #8fd39a; }
+	.st-comment .tag.wu { color: #e6aa5a; }
+	.st-comment .tag.lou { color: #e08a82; }
+	.st-comment .dim { color: var(--muted); }
+	.st-comment .cm-say { margin-top: 4px; color: #cfc9bb; font-size: 12px; line-height: 1.65; }
+
+	#coachDlg { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); padding: 18px; }
+	#coachDlg[hidden] { display: none; }
+	.cd-card { width: min(560px, 100%); max-height: min(720px, 88vh); display: flex; flex-direction: column; background: #191923; border: 1px solid rgba(200,161,90,.35); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.6); overflow: hidden; }
+	.cd-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+	.cd-head button { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
+	.cd-intro { padding: 10px 14px; font-size: 12.5px; line-height: 1.7; color: #ddd8cc; border-bottom: 1px solid var(--line); background: rgba(200,161,90,.05); }
+	.cd-intro i { font-style: normal; color: var(--gold); }
+	.cd-list { margin: 0; padding: 6px 10px 12px; list-style: none; overflow: auto; min-height: 0; }
+	.cd-list li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; line-height: 1.55; }
+	.cd-list li:hover { background: rgba(255,255,255,.05); }
+	.cd-list li .no { color: var(--muted); font-size: 11px; min-width: 34px; text-align: right; padding-top: 2px; }
+	.cd-list li .tx { flex: 1; color: #e4dfd3; }
+	.cd-list li .tx b { color: var(--text); font-weight: 600; }
+	.cd-list li .tag { font-size: 10px; padding: 0 4px; border-radius: 4px; border: 1px solid currentColor; margin-left: 4px; }
+	.cd-empty { padding: 18px; color: var(--muted); text-align: center; font-size: 12.5px; }
+	.cd-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
+	.cd-tools { display: flex; gap: 6px; align-items: center; padding: 8px 18px 0; }
+	.cd-tools .chip { cursor: pointer; padding: 3px 10px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--muted); }
+	.cd-tools .chip.on { color: var(--text); border-color: rgba(224,175,104,.55); background: rgba(224,175,104,.12); }
+	.cd-tools .cd-hint { margin-left: auto; font-size: 11px; color: var(--muted); }
+	.cd-say { margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+	.cd-mat { margin-top: 8px; font-size: 12px; color: var(--fg); }
+	.cd-brief { margin-top: 8px; font-size: 12px; color: var(--fg); line-height: 1.65; }
+	.cd-bio { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.65; border-left: 2px solid var(--line); padding-left: 8px; }
+	.hint-link { color: var(--accent2); font-size: 12px; }
+	@media (max-width: 720px) {
+		.st-body { grid-template-columns: 1fr; grid-template-rows: 24vh minmax(0, 1fr); }
+		#stMoves { height: 78px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.st-comment { max-height: 160px; }
+	}
+
+	/* 窄屏：两行网格，避免按钮被挤成孤零零一块 */
+	@media (max-width: 520px) {
+		.controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+		.controls select, .controls button { width: 100%; padding: 7px 6px; font-size: 12px; }
+		#side, #level { grid-column: span 2; }
+		.controls button { grid-column: span 1; }
+	}
+	/* ===== 对局闭环 / 复盘 / 辅助设置 ===== */
+	#resultBanner { pointer-events: auto; text-align: center; padding: 20px 24px; letter-spacing: 0; display: flex; flex-direction: column; gap: 6px; min-width: 250px; }
+	#resultBanner .rb-title { font-size: 24px; letter-spacing: 5px; font-weight: 700; }
+	#resultBanner .rb-sub { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+	#resultBanner .rb-actions { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+	#resultBanner .rb-actions button { padding: 6px 12px; font-size: 12px; }
+	#reviewBar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid rgba(224,175,104,.35); background: rgba(224,175,104,.08); border-radius: 8px; font-size: 12px; }
+	#reviewBar[hidden] { display: none; }
+	#reviewBar #rvLabel { min-width: 120px; text-align: center; color: var(--gold); font-variant-numeric: tabular-nums; }
+	#reviewBar .spacer { flex: 1; }
+	.auxbar { display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+	.auxbar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+	.auxbar input[type="checkbox"] { accent-color: #c8a15a; }
+	.auxbar select { padding: 3px 6px; font-size: 11px; }
+	.auxbar .spacer { flex: 1; }
+	#reviewBtn[hidden] { display: none; }
+	.coord { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: var(--board-line); opacity: .7; pointer-events: none; z-index: 1; font-family: "KaiTi", "STKaiti", serif; }
+	#moves li .mv { cursor: default; padding: 0 2px; border-radius: 4px; }
+	#moves li .mv.key::after { content: "•"; color: var(--gold); margin-left: 2px; }
+	#moves li .mv.on { background: rgba(224,175,104,.22); box-shadow: inset 0 0 0 1px rgba(224,175,104,.5); }
+	#moves li .mv { cursor: pointer; }
+	.st-resume { display: flex; align-items: center; gap: 6px; text-align: left; padding: 7px 9px; border-radius: 8px; border: 1px dashed rgba(200,161,90,.45); background: rgba(200,161,90,.07); color: var(--text); font-size: 11.5px; }
+	.st-resume[hidden] { display: none; }
+	.st-resume b { color: var(--gold); font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.st-resume span { color: var(--muted); flex: none; }
+	.st-filter .chip { cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+	<header>
+		<div class="brand"><span class="seal">棋</span><span>中国象棋</span></div>
+		<div class="hdr-right">
+			<span id="turn" class="pill">红方走棋</span>
+			<button id="tabStudy" class="mini" title="学习古谱与现代名局">棋谱学习</button>
+		</div>
+	</header>
+
+	<div id="boardWrap"><div id="board"></div><div id="resultBanner" hidden>
+		<div class="rb-title"></div>
+		<div class="rb-sub"></div>
+		<div class="rb-actions">
+			<button id="rbReview">复盘</button>
+			<button id="rbAgain" class="primary">再来一局</button>
+			<button id="rbClose">看棋盘</button>
+		</div>
+	</div></div>
+
+	<div class="statusbar"><span id="status">点击棋子落子</span><span id="think"></span></div>
+
+	<div id="reviewBar" class="reviewbar" hidden>
+		<button id="rvFirst" title="回到开局">⏮</button>
+		<button id="rvPrev" title="上一步">◀</button>
+		<span id="rvLabel">0 / 0</span>
+		<button id="rvNext" title="下一步">▶</button>
+		<button id="rvLast" title="跳到末尾">⏭</button>
+		<span class="spacer"></span>
+		<button id="rvExit">退出复盘</button>
+	</div>
+
+	<div class="taken">
+		<span class="tk"><em>红吃</em><b id="takenRed"><em>—</em></b></span>
+		<span class="tk"><em>黑吃</em><b id="takenBlack"><em>—</em></b></span>
+	</div>
+
+	<div class="controls">
+		<select id="side" title="你执哪一方">
+			<option value="red" selected>执红（先行）</option>
+			<option value="black">执黑（后行）</option>
+		</select>
+		<select id="level" title="难度">
+			<option value="easy">入门</option>
+			<option value="normal" selected>业余</option>
+			<option value="hard">高手</option>
+		</select>
+		<span class="spacer"></span>
+		<button id="hint" title="让引擎给一步建议">提示</button>
+		<button id="copy" title="复制整盘棋谱">棋谱</button>
+		<button id="skin" title="棋盘皮肤">皮肤</button>
+		<button id="undo">悔棋</button>
+		<button id="draw" title="向电脑提议和棋">求和</button>
+		<button id="resign" title="认输，结束本局">认输</button>
+		<button id="new" class="primary">新局</button>
+	</div>
+
+	<div class="auxbar">
+		<label><input type="checkbox" id="optCoord"> 坐标</label>
+		<label><input type="checkbox" id="optSound" checked> 音效</label>
+		<label>落子动画 <select id="optAnim" title="动画速度">
+			<option value="0">关</option>
+			<option value="110" selected>快</option>
+			<option value="240">中</option>
+			<option value="450">慢</option>
+		</select></label>
+		<span class="spacer"></span>
+		<button id="reviewBtn" class="mini" hidden>复盘本局</button>
+	</div>
+
+	<ol id="moves"><li class="empty">开局：红先</li></ol>
+</div>
+
+<div id="study" hidden>
+	<div class="st-head">
+		<div class="ttl">棋谱学习 <span id="stCount" class="pill">0 局</span></div>
+		<button id="stClose" class="mini">← 返回对弈</button>
+	</div>
+	<div class="st-body">
+		<aside class="st-side">
+			<div class="st-filter" id="stFilters">
+				<button class="chip on" data-f="all">全部</button>
+				<button class="chip" data-f="fav">★ 收藏</button>
+				<button class="chip" data-f="recent">最近</button>
+			</div>
+			<button id="stResume" class="st-resume" hidden><span>继续上次</span><b id="stResumeTxt"></b><span>›</span></button>
+			<div id="stCrumb" class="st-crumb"></div>
+			<input id="stSearch" type="search" placeholder="搜索棋手 / 赛事 / 谱名" spellcheck="false">
+			<ul id="stList"></ul>
+		</aside>
+		<section class="st-main">
+			<div class="st-boardwrap"><div id="stBoard"></div></div>
+			<div class="st-meta" id="stMeta">从左侧选一局棋谱开始打谱</div>
+			<div id="stComment" class="st-comment"><span class="dim">选一局棋谱，这里会显示本局的简介与逐手讲解。</span></div>
+			<div class="st-nav">
+				<button id="stFirst" title="回到开局">⏮</button>
+				<button id="stPrev" title="上一步">◀</button>
+				<button id="stPlay" title="自动播放">自动</button>
+				<button id="stNext" title="下一步">▶</button>
+				<button id="stLast" title="跳到末尾">⏭</button>
+				<button id="stFlip" title="翻转棋盘">翻转</button>
+				<button id="stFav" title="收藏本局">☆ 收藏</button>
+				<button id="stCoach" title="本局简介与逐手讲解">讲解</button>
+				<span id="stPly" class="pill">0 / 0</span>
+			</div>
+			<ol id="stMoves"><li class="empty">选择棋谱后这里显示着法</li></ol>
+		</section>
+	</div>
+</div>
+
+<div id="coachDlg" hidden>
+	<div class="cd-card">
+		<div class="cd-head"><span id="cdTitle">本局讲解</span><button id="cdClose" title="关闭">×</button></div>
+		<div class="cd-intro" id="cdIntro"></div>
+		<div class="cd-tools">
+			<button class="chip on" id="cdAll">全部着法</button>
+			<button class="chip" id="cdKey">仅关键着法</button>
+			<span class="cd-hint">点任意一条跳到该手</span>
+		</div>
+		<ol class="cd-list" id="cdList"></ol>
+	</div>
+</div>
+
+<div id="skinScrim" hidden></div>
+<div id="skinPanel" hidden>
+	<div class="sk-head"><span>棋盘皮肤</span><button id="skClose" title="关闭">×</button></div>
+	<div class="sk-presets" id="skPresets"></div>
+	<div class="sk-grid">
+		<label>棋盘顶色<input type="color" id="skBoardTop"></label>
+		<label>棋盘底色<input type="color" id="skBoardBottom"></label>
+		<label>盘沿颜色<input type="color" id="skEdge"></label>
+		<label>格线颜色<input type="color" id="skLine"></label>
+		<label>棋子底色<input type="color" id="skFace"></label>
+		<label>红方颜色<input type="color" id="skRed"></label>
+		<label>黑方颜色<input type="color" id="skBlack"></label>
+		<label>字体<select id="skFont">
+			<option value="kai">楷体</option>
+			<option value="song">宋体</option>
+			<option value="hei">黑体</option>
+		</select></label>
+		<label>圈线<select id="skRing">
+			<option value="double">双圈</option>
+			<option value="single">单圈</option>
+		</select></label>
+		<label>质感<select id="skDepth">
+			<option value="soft">立体</option>
+			<option value="flat">扁平</option>
+		</select></label>
+		<label>字形<select id="skGlyphs">
+			<option value="trad">传统</option>
+			<option value="simp">简体</option>
+		</select></label>
+	</div>
+	<div class="sk-foot"><button id="skReset">恢复默认</button><button id="skDone" class="primary">完成</button></div>
+</div>
+<script src="/api/dsh-xiangqi/engine.js"></script>
+<script src="/api/dsh-xiangqi/ui.js"></script>
+</body>
+</html>

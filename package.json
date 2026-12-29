@@ -1,0 +1,53 @@
+{
+  "name": "@ggboy123/dsh-xiangqi",
+  "version": "1.8.0",
+  "description": "中国象棋 · 独立插件：本地搜索引擎（alpha-beta + 棋理评估 + 开局库）、提示/棋谱/吃子统计/一键换肤，93,625 局棋谱学习与逐手讲解、收藏与断点续看，认输/求和/终局复盘，打开即下，不消耗模型额度。",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "xiangqi",
+    "chinese-chess",
+    "中国象棋"
+  ],
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/**/*.js",
+    "lib/**/*.html",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "author": "ggboy123",
+  "publishConfig": {
+    "access": "public"
+  }
+}

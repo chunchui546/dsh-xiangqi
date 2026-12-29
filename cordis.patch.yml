@@ -1,0 +1,7 @@
+# dsh-xiangqi：往插件树里插一行——宿主半边只负责把游戏页发出去，棋盘和引擎全在浏览器里跑。
+# 注：name 必须等于包名；id 是本地行标识（也是设置页命名空间）。
+- insert:
+    - id: dsh-xiangqi
+      name: '@ggboy123/dsh-xiangqi'
+      config:
+        enabled: true

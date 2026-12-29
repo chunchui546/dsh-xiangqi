@@ -1,4 +1,4 @@
-# 中国象棋（dsh-xiangqi）
+﻿# 中国象棋（dsh-xiangqi）
 
 一个独立的 DSH 插件：在 Web 界面左下角挂一个 🀄 按钮，点开是一张浮层棋盘，和**本地引擎**下一局中国象棋。
 
@@ -6,7 +6,7 @@
 
 - **桌面端（推荐）**：打开「设置 → 插件 → 添加插件」，粘贴 `https://github.com/chunchui546/dsh-xiangqi`，点「立即启用」，刷新页面后左下角出现 🀄 按钮。
 - **命令行**：`dsh plugin add https://github.com/chunchui546/dsh-xiangqi`
-- **离线安装包**：把仓库 `release/` 里的 `ggboy123-dsh-xiangqi-1.8.0.tgz` 发给对方，对方执行 `dsh plugin add ./ggboy123-dsh-xiangqi-1.8.0.tgz`。
+- **离线安装包**：把仓库 `release/` 里的 `ggboy123-dsh-xiangqi-1.8.1.tgz` 发给对方，对方执行 `dsh plugin add ./ggboy123-dsh-xiangqi-1.8.1.tgz`。
 
 ## Requirements
 
@@ -97,3 +97,4 @@ node test\serve.mjs        # 本地静态服务（配 test\feature-test.mjs 做�
 ```
 
 另外两条路由可直接在浏览器打开检查：`/api/dsh-xiangqi/play`（棋盘页）、`/api/dsh-xiangqi/engine.js`（引擎）。
+

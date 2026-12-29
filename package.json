@@ -46,7 +46,15 @@
       ]
     }
   },
-  "author": "ggboy123",
+  "author": "chunchui546",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chunchui546/dsh-xiangqi.git"
+  },
+  "homepage": "https://github.com/chunchui546/dsh-xiangqi#readme",
+  "bugs": {
+    "url": "https://github.com/chunchui546/dsh-xiangqi/issues"
+  },
   "publishConfig": {
     "access": "public"
   }

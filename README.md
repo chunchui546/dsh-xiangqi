@@ -4,9 +4,9 @@
 
 ## 安装
 
-- **桌面端**：打开「设置 → 插件」，搜索 `@ggboy123/dsh-xiangqi`（或在插件市场 Discover 里搜「中国象棋」），点安装，刷新页面后左下角出现 🀄 按钮。
-- **命令行**：`dsh plugin add @ggboy123/dsh-xiangqi`
-- **离线安装包**：把 `npm pack` 生成的 `ggboy123-dsh-xiangqi-1.8.0.tgz` 发给对方，对方执行 `dsh plugin add ./ggboy123-dsh-xiangqi-1.8.0.tgz`。
+- **桌面端（推荐）**：打开「设置 → 插件 → 添加插件」，粘贴 `https://github.com/chunchui546/dsh-xiangqi`，点「立即启用」，刷新页面后左下角出现 🀄 按钮。
+- **命令行**：`dsh plugin add https://github.com/chunchui546/dsh-xiangqi`
+- **离线安装包**：把仓库 `release/` 里的 `ggboy123-dsh-xiangqi-1.8.0.tgz` 发给对方，对方执行 `dsh plugin add ./ggboy123-dsh-xiangqi-1.8.0.tgz`。
 
 ## Requirements
 

@@ -8,6 +8,7 @@ const MAP = {
 	"/api/dsh-xiangqi/play": ["play.html", "text/html; charset=utf-8"],
 	"/api/dsh-xiangqi/ui.js": ["ui.js", "text/javascript; charset=utf-8"],
 	"/api/dsh-xiangqi/engine.js": ["engine.js", "text/javascript; charset=utf-8"],
+	"/api/dsh-xiangqi/repetition.js": ["repetition.js", "text/javascript; charset=utf-8"],
 	"/api/dsh-xiangqi/records.js": ["records.js", "text/javascript; charset=utf-8"],
 	"/api/dsh-xiangqi/lessons.js": ["lessons.js", "text/javascript; charset=utf-8"]
 };

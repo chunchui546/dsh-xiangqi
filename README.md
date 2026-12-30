@@ -1,4 +1,4 @@
-﻿# 中国象棋（dsh-xiangqi）
+# 中国象棋（dsh-xiangqi）
 
 一个独立的 DSH 插件：在 Web 界面左下角挂一个 🀄 按钮，点开是一张浮层棋盘，和**本地引擎**下一局中国象棋。
 
@@ -6,7 +6,7 @@
 
 - **桌面端（推荐）**：打开「设置 → 插件 → 添加插件」，粘贴 `https://github.com/chunchui546/dsh-xiangqi`，点「立即启用」，刷新页面后左下角出现 🀄 按钮。
 - **命令行**：`dsh plugin add https://github.com/chunchui546/dsh-xiangqi`
-- **离线安装包**：把仓库 `release/` 里的 `ggboy123-dsh-xiangqi-1.8.1.tgz` 发给对方，对方执行 `dsh plugin add ./ggboy123-dsh-xiangqi-1.8.1.tgz`。
+- **离线安装包**：把仓库 `release/` 里的 `ggboy123-dsh-xiangqi-1.9.0.tgz` 发给对方，对方执行 `dsh plugin add ./ggboy123-dsh-xiangqi-1.9.0.tgz`。
 
 ## Requirements
 
@@ -87,14 +87,26 @@
 - 底部信息栏同步显示当前着法的标签、评分与讲解，看棋时不用开弹窗。
 - 评分由本地引擎快速搜索生成，用于体会棋势，不代表权威评价。
 
+## 棋例（重复局面）
+
+按《中国象棋竞赛规则（2020 版）》棋例处理三次重复局面，不再「一重复就和棋」：
+
+- **长将**：一方连续将军形成循环，判该方负。
+- **长捉**：一方连续捉同一无根子，判该方负；捉车、捉无根子等「严重」捉法从严认定。
+- **长杀**：一方连续做杀（下一步可将死）形成循环，判该方负。
+- **一将一捉 / 一将一杀**：同一方在循环中交替使用将、捉（或杀），合并计算，仍判该方负。
+- **双方均为允许着法**（兑、献、拦、跟、闲）：双方都不变着，判和。
+- 只有一方长打、另一方均为允许着法时，由长打一方变着；实战中引擎会主动避开会判负的循环，只有规则判定「双方均闲」时才接受和棋。
+- 判定明细显示在棋盘下方状态栏（如「红方 长将，判负」「红方 长捉无根子（马），判负」）。
+
 ## 本地自测
 
 ```powershell
 node test\perft.cjs        # 深度 1/2/3 perft 与“将帅照面”过滤
 node test\selfplay.cjs 120 3   # 引擎自对弈冒烟（120 回合、3 层）
 node test\gen-book.cjs     # 重新生成开局库哈希
-node test\serve.mjs        # 本地静态服务（配 test\feature-test.mjs 做界面测试）
-```
+node test\repetition-test.mjs  # 棋例：长将 / 长捉 / 双方均闲
+node test\serve.mjs        # 本地静态服务（配 test\feature-test.mjs、test\repetition-ui-test.mjs 做界面测试）
 
 另外两条路由可直接在浏览器打开检查：`/api/dsh-xiangqi/play`（棋盘页）、`/api/dsh-xiangqi/engine.js`（引擎）。
 

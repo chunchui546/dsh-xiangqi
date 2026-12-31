@@ -64,7 +64,7 @@ function check(name, fen, moves, expect) {
 check(
 	"双方均闲",
 	"3k4r/9/9/9/9/9/9/9/9/R3K4 w",
-	["a0a1", "i9i8", "a1a0", "i8i9", "a0a1", "i9i8", "a1a0", "i8i9"],
+	["a0a1", "i9i8", "a1a0", "i8i9", "a0a1", "i9i8", "a1a0", "i8i9", "a0a1", "i9i8", "a1a0", "i8i9", "a0a1", "i9i8", "a1a0", "i8i9"],
 	"draw"
 );
 
@@ -72,7 +72,7 @@ check(
 check(
 	"红方长将",
 	"3k5/9/9/9/9/9/9/9/9/3R4K b",
-	["d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0", "e9d9", "e0d0"],
+	["d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0"],
 	"red-loses"
 );
 
@@ -89,7 +89,7 @@ check(
 	const start = new XQ.Position();
 	const p = start.clone();
 	const history = [];
-	const moves = ["h0g2", "h9g7", "g2h0", "g7h9", "h0g2", "h9g7", "g2h0", "g7h9"];
+	const moves = ["h0g2", "h9g7", "g2h0", "g7h9", "h0g2", "h9g7", "g2h0", "g7h9", "h0g2", "h9g7", "g2h0", "g7h9", "h0g2", "h9g7", "g2h0", "g7h9"];
 	for (const ucci of moves) {
 		const from = Number(ucci[1]) * 9 + (ucci.charCodeAt(0) - 97);
 		const to = Number(ucci[3]) * 9 + (ucci.charCodeAt(2) - 97);
@@ -108,9 +108,9 @@ check(
 // 5) 次数门槛：长将必须“循环达三次”才判，第二循环不判；peek 在第二循环给提示
 {
 	const fen = "3k5/9/9/9/9/9/9/9/9/3R4K b";
-	const moves = ["d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0", "e9d9", "e0d0"];
+	const moves = ["d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0"];
 	const full = play(fen, moves);
-	const expectAt = [[4, "none"], [6, "red-loses"], [8, "red-loses"]];
+	const expectAt = [[4, "none"], [6, "none"], [8, "none"], [10, "red-loses"]];
 	let ok = true;
 	for (const [n, want] of expectAt) {
 		const j = REP.judge(full.history.slice(0, n), full.start);
@@ -118,8 +118,8 @@ check(
 		if (got !== want) ok = false;
 		console.log((got === want ? "PASS" : "FAIL") + "  长将第 " + n + " 手 -> " + got + (j ? " (" + j.reason + ")" : ""));
 	}
-	const peek6 = REP.peek(full.history.slice(0, 6), full.start);
-	const warnOk = peek6.count === 2 && peek6.limit === 3;
-	console.log((warnOk ? "PASS" : "FAIL") + "  第二循环提示 -> count=" + peek6.count + "/" + peek6.limit);
+	const peek8 = REP.peek(full.history.slice(0, 8), full.start);
+	const warnOk = peek8.count === 3 && peek8.limit === 5 && peek8.redStreak.count === 4;
+	console.log((warnOk ? "PASS" : "FAIL") + "  第二循环提示 -> count=" + peek8.count + "/" + peek8.limit + " streak=" + peek8.redStreak.count);
 	if (!ok || !warnOk) process.exitCode = 1;
 }

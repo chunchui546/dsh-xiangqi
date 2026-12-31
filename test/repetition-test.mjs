@@ -104,3 +104,22 @@ check(
 	console.log((got === "draw" ? "PASS" : "FAIL") + "  标准开局循环  -> " + got + (j ? " (" + j.reason + ")" : ""));
 	if (got !== "draw") process.exitCode = 1;
 }
+
+// 5) 次数门槛：长将必须“循环达三次”才判，第二循环不判；peek 在第二循环给提示
+{
+	const fen = "3k5/9/9/9/9/9/9/9/9/3R4K b";
+	const moves = ["d9e9", "d0e0", "e9d9", "e0d0", "d9e9", "d0e0", "e9d9", "e0d0"];
+	const full = play(fen, moves);
+	const expectAt = [[4, "none"], [6, "red-loses"], [8, "red-loses"]];
+	let ok = true;
+	for (const [n, want] of expectAt) {
+		const j = REP.judge(full.history.slice(0, n), full.start);
+		const got = j ? (j.loser === null ? "draw" : j.loser === 0 ? "red-loses" : "black-loses") : "none";
+		if (got !== want) ok = false;
+		console.log((got === want ? "PASS" : "FAIL") + "  长将第 " + n + " 手 -> " + got + (j ? " (" + j.reason + ")" : ""));
+	}
+	const peek6 = REP.peek(full.history.slice(0, 6), full.start);
+	const warnOk = peek6.count === 2 && peek6.limit === 3;
+	console.log((warnOk ? "PASS" : "FAIL") + "  第二循环提示 -> count=" + peek6.count + "/" + peek6.limit);
+	if (!ok || !warnOk) process.exitCode = 1;
+}

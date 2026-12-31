@@ -142,6 +142,7 @@
 	#think { color: var(--gold); font-size: 11px; min-width: 60px; text-align: right; }
 
 	.statusbar { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; min-height: 18px; }
+	.rulehint { color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 2px; opacity: .9; }
 	#moves {
 		margin: 0; padding: 6px 8px; list-style: none;
 		height: 76px; overflow: auto; border: 1px solid var(--line); border-radius: 8px;
@@ -333,6 +334,7 @@
 	</div></div>
 
 	<div class="statusbar"><span id="status">点击棋子落子</span><span id="think"></span></div>
+	<div class="rulehint">棋例：长将 / 长杀 / 长捉连续第 3 次且局面已重复 2 次即判负；同一局面第 3 次出现按棋例裁决；普通重复局面第 3 次出现作和。第 2 次只在状态栏提示。</div>
 
 	<div id="reviewBar" class="reviewbar" hidden>
 		<button id="rvFirst" title="回到开局">⏮</button>

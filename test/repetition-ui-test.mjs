@@ -88,6 +88,17 @@ async function main() {
 	console.log(ok3 ? "PASS  UI 长捉判负" : "FAIL  UI 长捉判负");
 	if (!ok3) process.exitCode = 1;
 
+	// 第四局：只走到第二循环（4 手），不应判负，但状态栏应提示“再重复 1 次”
+	const warn = await evalJs(`(() => {
+		__xqTest.load("3k5/9/9/9/9/9/9/9/9/3R4K b");
+		for (const m of ["d9e9","d0e0","e9d9","e0d0"]) __xqTest.apply(m);
+		return __xqTest.state();
+	})()`);
+	console.log("warn status:", warn.status);
+	const ok4 = !warn.over && /已连续 2 次将军/.test(warn.status) && /再将军 1 次将判负/.test(warn.status);
+	console.log(ok4 ? "PASS  UI 第二循环提示" : "FAIL  UI 第二循环提示");
+	if (!ok4) process.exitCode = 1;
+
 	ws.close();
 }
 

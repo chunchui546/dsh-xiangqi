@@ -4,10 +4,10 @@
 
 ## 1. 发一个离线安装包（最快，适合朋友）
 
-`npm pack` 会生成 `ggboy123-dsh-xiangqi-1.9.0.tgz`（约 17 MB）。把它发给对方，对方执行：
+`npm pack` 会生成 `ggboy123-dsh-xiangqi-1.9.1.tgz`（约 17 MB）。把它发给对方，对方执行：
 
 ```sh
-dsh plugin add ./ggboy123-dsh-xiangqi-1.9.0.tgz
+dsh plugin add ./ggboy123-dsh-xiangqi-1.9.1.tgz
 ```
 
 桌面端也可以在「设置 → 插件」里选择本地安装包。
@@ -26,7 +26,7 @@ npm publish        # 包名 @ggboy123/dsh-xiangqi，publishConfig 已设为 publ
 dsh plugin add @ggboy123/dsh-xiangqi
 ```
 
-注意：刚发布的 24 小时内，`dsh plugin add` 可能解析到旧版本；要马上安装请写死版本：`dsh plugin add @ggboy123/dsh-xiangqi@1.9.0`。
+注意：刚发布的 24 小时内，`dsh plugin add` 可能解析到旧版本；要马上安装请写死版本：`dsh plugin add @ggboy123/dsh-xiangqi@1.9.1`。
 
 ## 3. 上架插件市场（别人能在 Discover / dsh-market 里搜到）
 
